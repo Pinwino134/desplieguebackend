@@ -1,6 +1,7 @@
 D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\controller\AuditoriaController.java
 D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\controller\ContinuidadController.java
 D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\controller\EventoMonitoreoController.java
+D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\controller\OperacionesController.java
 D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\controller\SolicitudController.java
 D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\exception\ApiError.java
 D:\PROYECTOS\desplieguebackend\microservices\serviciosservice\src\main\java\com\pinwino\microservices\serviciosservice\exception\BusinessException.java
