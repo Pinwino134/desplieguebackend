@@ -32,6 +32,7 @@ com\pinwino\microservices\serviciosservice\controller\ContinuidadController.clas
 com\pinwino\microservices\serviciosservice\model\PrioridadSolicitud.class
 com\pinwino\microservices\serviciosservice\controller\SolicitudController$CambioEstadoRequest.class
 com\pinwino\microservices\serviciosservice\controller\EventoMonitoreoController.class
+com\pinwino\microservices\serviciosservice\controller\OperacionesController.class
 com\pinwino\microservices\serviciosservice\controller\SolicitudController.class
 com\pinwino\microservices\serviciosservice\service\impl\EventoMonitoreoServiceImpl.class
 com\pinwino\microservices\serviciosservice\service\impl\SolicitudServiceImpl.class

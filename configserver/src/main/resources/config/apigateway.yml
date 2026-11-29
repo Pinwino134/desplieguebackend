@@ -40,7 +40,7 @@ spring:
             - id: servicios-service
               uri: lb://serviciosservice
               predicates:
-                - Path=/api/v1/solicitudes/**,/api/v1/auditoria/**,/api/v1/eventos/**,/api/v1/continuidad/**
+                - Path=/api/v1/solicitudes/**,/api/v1/auditoria/**,/api/v1/eventos/**,/api/v1/continuidad/**,/api/v1/operaciones/**
 
 # Mismo secreto que authservice: inyectar mediante variable de entorno JWT_SECRET en producción.
 jwt:
@@ -128,6 +128,17 @@ app:
       - method: GET
         path: /api/v1/continuidad/**
         roles: [ADMINISTRADOR, GERENCIA]
+
+      # Consola de Operaciones, Alertas en Vivo, Auto-Heal y Backups/Restore DRP
+      - method: GET
+        path: /api/v1/operaciones/**
+        roles: [ADMINISTRADOR, GERENCIA]
+      - method: POST
+        path: /api/v1/operaciones/notificaciones/**
+        roles: [ADMINISTRADOR, GERENCIA]
+      - method: POST
+        path: /api/v1/operaciones/**
+        roles: [ADMINISTRADOR]
 
       # Mi perfil: cualquier usuario autenticado (el servicio usa X-Usuario-Id).
       - method: "*"

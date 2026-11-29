@@ -1,0 +1,53 @@
+{
+  "timestamp": "20261127_232900",
+  "creadoEn": "2026-11-27T23:29:03.097502+00:00",
+  "origen": "AUTO_3H",
+  "estado": "COMPLETADO",
+  "duracionSegundos": 2.98,
+  "totalBytes": 17099,
+  "totalBases": 7,
+  "bases": [
+    {
+      "db": "authdb",
+      "archivo": "authdb_20261127_232900.sql.gz",
+      "bytes": 1402,
+      "sha256": "8fbb409a0b0e18563f83531351f36f65634929632035cb59327adb52d0eb7b08"
+    },
+    {
+      "db": "productosdb",
+      "archivo": "productosdb_20261127_232900.sql.gz",
+      "bytes": 2798,
+      "sha256": "e554842de27738e566d651a96e82f0e71fc9b066e559dcc7fa7d7b96e692aaf8"
+    },
+    {
+      "db": "ventasdb",
+      "archivo": "ventasdb_20261127_232900.sql.gz",
+      "bytes": 3376,
+      "sha256": "996cc499b25e1952e9c2208495e286731a45bcbd25108054e38fabe7d73c57de"
+    },
+    {
+      "db": "pagosdb",
+      "archivo": "pagosdb_20261127_232900.sql.gz",
+      "bytes": 1742,
+      "sha256": "3d42e61b5ab6b7751d9e6b2e4bb77b7ebdb528740e900df0c88ea28afca30a04"
+    },
+    {
+      "db": "logisticadb",
+      "archivo": "logisticadb_20261127_232900.sql.gz",
+      "bytes": 2417,
+      "sha256": "64c823b84033b88ba07fd79a23e8697344e11b9c645ce90e8636caa70752d528"
+    },
+    {
+      "db": "gerenciadb",
+      "archivo": "gerenciadb_20261127_232900.sql.gz",
+      "bytes": 1724,
+      "sha256": "35c55fdbe7d1d4e2abeeab2583a298d0df98f4b7f1a288087479bf6aa6fd8c55"
+    },
+    {
+      "db": "serviciosdb",
+      "archivo": "serviciosdb_20261127_232900.sql.gz",
+      "bytes": 3640,
+      "sha256": "4e9f5684b3f2ee8cb11ed0e14ab4a398b297fa7f17dec0543426b250f3df1406"
+    }
+  ]
+}

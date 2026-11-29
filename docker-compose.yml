@@ -255,7 +255,9 @@ services:
     container_name: serviciosservice
     restart: unless-stopped
     logging: *default-logging
-    environment: *common-env
+    environment:
+      <<: *common-env
+      OPS_AGENT_URL: http://ops-agent:8098
     depends_on:
       configserver:
         condition: service_healthy
@@ -267,6 +269,37 @@ services:
       resources:
         limits:
           memory: 384M
+    networks:
+      - eccomerce-net
+
+  # --------------------------------------------------------------
+  # Agente interno de Operaciones, Auto-Heal y Backups cada 3h (DRP)
+  # NO expone puertos al exterior: solo lo consume serviciosservice
+  # --------------------------------------------------------------
+  ops-agent:
+    build:
+      context: .
+      dockerfile: ops-agent/Dockerfile
+    container_name: ops-agent
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      DB_HOST: postgres
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-3}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      AUTO_HEAL_ENABLED: ${AUTO_HEAL_ENABLED:-true}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 192M
     networks:
       - eccomerce-net
 
