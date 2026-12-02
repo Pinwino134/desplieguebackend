@@ -141,4 +141,17 @@ public class Solicitud {
 
     @Column(name = "sla_cumplido")
     private Boolean slaCumplido;
+
+    // Integración Jira Cloud (ITIL / seguimiento externo)
+    @Column(name = "jira_issue_key", length = 40)
+    private String jiraIssueKey;
+
+    @Column(name = "jira_issue_url", length = 300)
+    private String jiraIssueUrl;
+
+    @Column(name = "jira_estado", length = 30)
+    private String jiraEstado;
+
+    @Column(name = "jira_ultima_sincronizacion")
+    private LocalDateTime jiraUltimaSincronizacion;
 }

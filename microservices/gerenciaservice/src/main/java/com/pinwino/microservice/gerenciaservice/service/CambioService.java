@@ -109,6 +109,16 @@ public class CambioService {
         LocalDateTime ahora = LocalDateTime.now();
         boolean preautorizado = tipo == TipoCambio.ESTANDAR;
 
+        String repoGh = limpiar(req.getRepositorioGithub());
+        String ramaOri = limpiar(req.getRamaOrigen());
+        String ramaDest = limpiar(req.getRamaDestino());
+        if (!ramaOri.isEmpty() && ramaDest.isEmpty()) {
+            ramaDest = "main";
+        }
+        String estadoDespliegue = req.getGithubPrNumero() != null
+                ? "PR_ABIERTO"
+                : (!repoGh.isEmpty() ? "PENDIENTE_PR" : "SIN_VINCULAR");
+
         Cambio c = cambioRepository.save(Cambio.builder()
                 .titulo(titulo)
                 .descripcion(descripcion)
@@ -124,6 +134,12 @@ public class CambioService {
                 .solicitanteId(usuarioId)
                 .solicitanteTipo(tipoActor)
                 .estado(preautorizado ? EstadoCambio.APROBADO : EstadoCambio.PROPUESTO)
+                .repositorioGithub(repoGh.isEmpty() ? null : repoGh)
+                .ramaOrigen(ramaOri.isEmpty() ? null : ramaOri)
+                .ramaDestino(ramaDest.isEmpty() ? null : ramaDest)
+                .githubPrNumero(req.getGithubPrNumero())
+                .githubPrUrl(limpiar(req.getGithubPrUrl()).isEmpty() ? null : limpiar(req.getGithubPrUrl()))
+                .githubEstadoDespliegue(estadoDespliegue)
                 .fechaCreacion(ahora)
                 .fechaActualizacion(ahora)
                 .build());
@@ -240,6 +256,64 @@ public class CambioService {
 
         registrar(id, usuarioId, tipoActor, "IMPLEMENTACION",
                 "Implementado con resultado " + r + sufijo(nota));
+        return cambioRepository.save(c);
+    }
+
+    @Transactional
+    public Cambio registrarVinculoGithub(
+            Long id,
+            Long usuarioId,
+            String tipoActor,
+            String repo,
+            String ramaOrigen,
+            String ramaDestino,
+            Integer prNumero,
+            String prUrl,
+            String estadoDespliegue,
+            String detalleHistorial) {
+        exigirStaff(tipoActor);
+        Cambio c = buscar(id);
+        if (!vacio(repo)) c.setRepositorioGithub(repo.trim());
+        if (!vacio(ramaOrigen)) c.setRamaOrigen(ramaOrigen.trim());
+        if (!vacio(ramaDestino)) c.setRamaDestino(ramaDestino.trim());
+        if (prNumero != null) c.setGithubPrNumero(prNumero);
+        if (!vacio(prUrl)) c.setGithubPrUrl(prUrl.trim());
+        if (!vacio(estadoDespliegue)) c.setGithubEstadoDespliegue(estadoDespliegue);
+        c.setFechaActualizacion(LocalDateTime.now());
+        registrar(id, usuarioId, tipoActor, "GITHUB", detalleHistorial);
+        return cambioRepository.save(c);
+    }
+
+    @Transactional
+    public Cambio registrarPromocionGithub(
+            Long id,
+            Long usuarioId,
+            String tipoActor,
+            String commitSha,
+            String workflowUrl,
+            String notas) {
+        if (!ADMIN.equalsIgnoreCase(tipoActor)) {
+            throw new ForbiddenException("Solo un administrador puede promover un cambio aprobado a producción");
+        }
+        Cambio c = buscar(id);
+        if (c.getEstado() != EstadoCambio.APROBADO) {
+            throw new BusinessException("El cambio debe estar APROBADO por Gerencia (CAB) antes de promoverse a producción (estado actual: " + c.getEstado() + ")");
+        }
+        mover(c, EstadoCambio.IMPLEMENTADO);
+        LocalDateTime ahora = LocalDateTime.now();
+        c.setImplementadorId(usuarioId);
+        c.setFechaImplementacion(ahora);
+        c.setResultado(ResultadoCambio.EXITOSO);
+        c.setGithubCommitSha(commitSha);
+        c.setGithubEstadoDespliegue("PROMOVIDO_A_PROD");
+        if (!vacio(workflowUrl)) c.setGithubWorkflowUrl(workflowUrl);
+        c.setNotasImplementacion(limpiar(notas).isEmpty()
+                ? "Promovido a producción vía GitHub PR #" + c.getGithubPrNumero() + " (SHA: " + commitSha + ")"
+                : limpiar(notas));
+        c.setFechaActualizacion(ahora);
+        registrar(id, usuarioId, tipoActor, "IMPLEMENTACION",
+                "Promoción Desarrollo -> Producción ejecutada en GitHub (" + c.getRepositorioGithub()
+                        + " #" + c.getGithubPrNumero() + ", SHA " + commitSha + ")");
         return cambioRepository.save(c);
     }
 

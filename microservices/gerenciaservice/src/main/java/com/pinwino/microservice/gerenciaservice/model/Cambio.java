@@ -102,6 +102,31 @@ public class Cambio {
     @Column(name = "fecha_actualizacion")
     private LocalDateTime fechaActualizacion;
 
+    // Integración GitHub (promoción Desarrollo -> Producción / CI-CD)
+    @Column(name = "repositorio_github", length = 150)
+    private String repositorioGithub;
+
+    @Column(name = "rama_origen", length = 80)
+    private String ramaOrigen;
+
+    @Column(name = "rama_destino", length = 80)
+    private String ramaDestino;
+
+    @Column(name = "github_pr_numero")
+    private Integer githubPrNumero;
+
+    @Column(name = "github_pr_url", length = 300)
+    private String githubPrUrl;
+
+    @Column(name = "github_commit_sha", length = 60)
+    private String githubCommitSha;
+
+    @Column(name = "github_estado_despliegue", length = 40)
+    private String githubEstadoDespliegue;
+
+    @Column(name = "github_workflow_url", length = 300)
+    private String githubWorkflowUrl;
+
     @JsonProperty("codigo")
     public String getCodigo() {
         return id == null ? null : String.format("CAM-%04d", id);

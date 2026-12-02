@@ -1,6 +1,7 @@
 package com.pinwino.microservices.serviciosservice.controller;
 
 import com.pinwino.microservices.serviciosservice.model.*;
+import com.pinwino.microservices.serviciosservice.service.JiraIntegrationService;
 import com.pinwino.microservices.serviciosservice.service.SolicitudService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -19,6 +20,7 @@ import java.util.Map;
 public class SolicitudController {
 
     private final SolicitudService solicitudService;
+    private final JiraIntegrationService jiraIntegrationService;
 
     /**
      * Endpoint público para formulario de contacto / consultas iniciales.
@@ -50,6 +52,13 @@ public class SolicitudController {
         }
 
         Solicitud creada = solicitudService.crear(solicitud, extraerIp(request), correlationId);
+        if (jiraIntegrationService.estaConfigurado()) {
+            try {
+                creada = jiraIntegrationService.sincronizarSolicitud(creada);
+            } catch (Exception ignored) {
+                // La solicitud queda guardada aunque Jira falle temporalmente
+            }
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
     }
 
@@ -70,7 +79,41 @@ public class SolicitudController {
         solicitud.setSolicitanteRol(usuarioRol != null ? usuarioRol : "CLIENTE");
 
         Solicitud creada = solicitudService.crear(solicitud, extraerIp(request), correlationId);
+        if (jiraIntegrationService.estaConfigurado()) {
+            try {
+                creada = jiraIntegrationService.sincronizarSolicitud(creada);
+            } catch (Exception ignored) {
+                // La solicitud queda guardada aunque Jira falle temporalmente
+            }
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(creada);
+    }
+
+    @GetMapping("/jira/estado")
+    public ResponseEntity<Map<String, Object>> estadoJira() {
+        return ResponseEntity.ok(jiraIntegrationService.obtenerEstado());
+    }
+
+    @PostMapping("/jira/config")
+    public ResponseEntity<?> configurarJira(
+            @RequestBody Map<String, Object> body,
+            @RequestHeader(value = "X-Usuario-Tipo", required = false) String usuarioRol) {
+        if (!"ADMINISTRADOR".equalsIgnoreCase(usuarioRol)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("status", 403, "mensaje", "Solo ADMINISTRADOR puede configurar la integración con Jira"));
+        }
+        String baseUrl = body != null && body.get("baseUrl") != null ? body.get("baseUrl").toString() : null;
+        String email = body != null && body.get("email") != null ? body.get("email").toString() : null;
+        String apiToken = body != null && body.get("apiToken") != null ? body.get("apiToken").toString() : null;
+        String projectKey = body != null && body.get("projectKey") != null ? body.get("projectKey").toString() : null;
+        String issueType = body != null && body.get("issueType") != null ? body.get("issueType").toString() : null;
+        return ResponseEntity.ok(jiraIntegrationService.actualizarConfiguracion(baseUrl, email, apiToken, projectKey, issueType));
+    }
+
+    @PostMapping("/{id}/jira/sincronizar")
+    public ResponseEntity<Solicitud> sincronizarConJira(@PathVariable Long id) {
+        Solicitud solicitud = solicitudService.buscarPorId(id);
+        return ResponseEntity.ok(jiraIntegrationService.sincronizarSolicitud(solicitud));
     }
 
     @GetMapping("/mis-solicitudes")
@@ -141,10 +184,15 @@ public class SolicitudController {
             @RequestHeader(value = "X-Usuario-Tipo", required = false) String usuarioRol,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
 
-        return ResponseEntity.ok(solicitudService.escalar(
+        Solicitud escalada = solicitudService.escalar(
                 id, body.nivel(), body.motivo(),
                 parseLong(usuarioId), usuarioEmail, usuarioRol, correlationId
-        ));
+        );
+        jiraIntegrationService.notificarCambioSilencioso(
+                escalada,
+                "Ticket escalado a " + body.nivel() + (body.motivo() != null ? " | Motivo: " + body.motivo() : "")
+        );
+        return ResponseEntity.ok(escalada);
     }
 
     @PatchMapping("/{id}/estado")
@@ -156,10 +204,17 @@ public class SolicitudController {
             @RequestHeader(value = "X-Usuario-Tipo", required = false) String usuarioRol,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
 
-        return ResponseEntity.ok(solicitudService.cambiarEstado(
+        Solicitud actualizada = solicitudService.cambiarEstado(
                 id, body.estado(), body.respuesta(), body.solucionTemporal(), body.causaRaiz(),
                 parseLong(usuarioId), usuarioEmail, usuarioRol, correlationId
-        ));
+        );
+        jiraIntegrationService.notificarCambioSilencioso(
+                actualizada,
+                "Cambio de estado a " + body.estado()
+                        + (body.respuesta() != null && !body.respuesta().isBlank() ? " | Respuesta: " + body.respuesta() : "")
+                        + (body.causaRaiz() != null && !body.causaRaiz().isBlank() ? " | Causa raíz: " + body.causaRaiz() : "")
+        );
+        return ResponseEntity.ok(actualizada);
     }
 
     @DeleteMapping("/{id}")

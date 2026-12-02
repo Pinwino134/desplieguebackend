@@ -20,4 +20,11 @@ public class CambioRequest {
     private String planReversa;
     private String planPruebas;
     private LocalDateTime fechaPlanificada;
+
+    // Vinculación opcional con GitHub (Desarrollo -> Producción)
+    private String repositorioGithub;
+    private String ramaOrigen;
+    private String ramaDestino;
+    private Integer githubPrNumero;
+    private String githubPrUrl;
 }
