@@ -4,6 +4,7 @@ import com.pinwino.microservice.gerenciaservice.dto.CambioRequest;
 import com.pinwino.microservice.gerenciaservice.model.Cambio;
 import com.pinwino.microservice.gerenciaservice.model.CambioHistorial;
 import com.pinwino.microservice.gerenciaservice.service.CambioService;
+import com.pinwino.microservice.gerenciaservice.service.GitHubIntegrationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import java.util.Map;
 public class CambioController {
 
     private final CambioService cambioService;
+    private final GitHubIntegrationService gitHubIntegrationService;
 
     @GetMapping("/resumen")
     public ResponseEntity<Map<String, Object>> resumen() {
@@ -120,6 +122,87 @@ public class CambioController {
             @RequestHeader("X-Usuario-Id") Long usuarioId,
             @RequestHeader(value = "X-Usuario-Tipo", required = false) String tipoActor) {
         return ResponseEntity.ok(cambioService.cancelar(id, usuarioId, tipoActor));
+    }
+
+    // =========================================================
+    // INTEGRACIÓN GITHUB (DESARROLLO -> PRODUCCIÓN / CI-CD)
+    // =========================================================
+
+    @GetMapping("/github/estado")
+    public ResponseEntity<Map<String, Object>> estadoGithub() {
+        return ResponseEntity.ok(gitHubIntegrationService.obtenerEstado());
+    }
+
+    @PostMapping("/github/config")
+    public ResponseEntity<?> configurarGithub(
+            @RequestBody Map<String, Object> cuerpo,
+            @RequestHeader(value = "X-Usuario-Tipo", required = false) String tipoActor) {
+        if (!CambioService.ADMIN.equalsIgnoreCase(tipoActor)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("status", 403, "mensaje", "Solo ADMINISTRADOR puede configurar el token de GitHub"));
+        }
+        return ResponseEntity.ok(gitHubIntegrationService.actualizarConfiguracion(
+                texto(cuerpo, "token"),
+                texto(cuerpo, "backendRepo"),
+                texto(cuerpo, "frontendRepo")
+        ));
+    }
+
+    @GetMapping("/github/resumen")
+    public ResponseEntity<Map<String, Object>> resumenGithub(
+            @RequestParam(required = false) String repo) {
+        return ResponseEntity.ok(gitHubIntegrationService.obtenerResumenRepositorio(repo));
+    }
+
+    @PostMapping("/{id}/github/crear-pr")
+    public ResponseEntity<Cambio> crearPrGithub(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> cuerpo,
+            @RequestHeader("X-Usuario-Id") Long usuarioId,
+            @RequestHeader(value = "X-Usuario-Tipo", required = false) String tipoActor) {
+        Cambio cambio = cambioService.obtener(id);
+        String repo = cuerpo != null ? texto(cuerpo, "repositorio") : null;
+        String origen = cuerpo != null ? texto(cuerpo, "ramaOrigen") : null;
+        String destino = cuerpo != null ? texto(cuerpo, "ramaDestino") : null;
+        Map<String, Object> pr = gitHubIntegrationService.crearPullRequest(cambio, repo, origen, destino);
+        Cambio actualizado = cambioService.registrarVinculoGithub(
+                id,
+                usuarioId,
+                tipoActor,
+                String.valueOf(pr.get("repositorio")),
+                String.valueOf(pr.get("ramaOrigen")),
+                String.valueOf(pr.get("ramaDestino")),
+                pr.get("prNumero") instanceof Integer n ? n : null,
+                pr.get("prUrl") != null ? pr.get("prUrl").toString() : null,
+                "PR_ABIERTO",
+                "Pull Request #" + pr.get("prNumero") + " creado en GitHub (" + pr.get("ramaOrigen") + " -> " + pr.get("ramaDestino") + ")"
+        );
+        return ResponseEntity.ok(actualizado);
+    }
+
+    @PostMapping("/{id}/github/promover")
+    public ResponseEntity<Cambio> promoverGithub(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> cuerpo,
+            @RequestHeader("X-Usuario-Id") Long usuarioId,
+            @RequestHeader(value = "X-Usuario-Tipo", required = false) String tipoActor) {
+        Cambio cambio = cambioService.obtener(id);
+        if (cambio.getEstado() != com.pinwino.microservice.gerenciaservice.model.EstadoCambio.APROBADO) {
+            throw new com.pinwino.microservice.gerenciaservice.exception.BusinessException(
+                    "El cambio debe estar APROBADO por Gerencia (CAB) antes de promoverse a producción.");
+        }
+        String metodo = cuerpo != null ? texto(cuerpo, "metodoMerge") : "merge";
+        String notas = cuerpo != null ? texto(cuerpo, "notas") : null;
+        Map<String, Object> mergeRes = gitHubIntegrationService.promoverPullRequest(cambio, metodo);
+        Cambio promovido = cambioService.registrarPromocionGithub(
+                id,
+                usuarioId,
+                tipoActor,
+                String.valueOf(mergeRes.getOrDefault("sha", "merged")),
+                mergeRes.get("workflowUrl") != null ? mergeRes.get("workflowUrl").toString() : null,
+                notas
+        );
+        return ResponseEntity.ok(promovido);
     }
 
     private String texto(Map<String, Object> cuerpo, String clave) {

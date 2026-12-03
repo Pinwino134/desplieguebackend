@@ -100,12 +100,21 @@ app:
         path: /api/v1/decisiones/**
         roles: [GERENCIA, ADMINISTRADOR]
 
-      # Gestión de solicitudes de servicio, información y acceso (ITSM / Punto 13)
+      # Gestión de solicitudes de servicio, información y acceso (ITSM / Punto 13 + Jira)
       - method: GET
         path: /api/v1/solicitudes/mis-solicitudes
         roles: [ADMINISTRADOR, GERENCIA, ARTESANO, CLIENTE]
       - method: GET
         path: /api/v1/solicitudes/resumen
+        roles: [ADMINISTRADOR, GERENCIA]
+      - method: GET
+        path: /api/v1/solicitudes/jira/**
+        roles: [ADMINISTRADOR, GERENCIA]
+      - method: POST
+        path: /api/v1/solicitudes/jira/**
+        roles: [ADMINISTRADOR]
+      - method: POST
+        path: /api/v1/solicitudes/*/jira/**
         roles: [ADMINISTRADOR, GERENCIA]
       - method: GET
         path: /api/v1/solicitudes

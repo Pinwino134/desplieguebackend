@@ -233,7 +233,11 @@ services:
     container_name: gerenciaservice
     restart: unless-stopped
     logging: *default-logging
-    environment: *common-env
+    environment:
+      <<: *common-env
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      GITHUB_BACKEND_REPO: ${GITHUB_BACKEND_REPO:-Pinwino134/desplieguebackend}
+      GITHUB_FRONTEND_REPO: ${GITHUB_FRONTEND_REPO:-Alheni/front_web_Artesania}
     depends_on:
       configserver:
         condition: service_healthy
@@ -258,6 +262,11 @@ services:
     environment:
       <<: *common-env
       OPS_AGENT_URL: http://ops-agent:8098
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+      JIRA_EMAIL: ${JIRA_EMAIL:-}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN:-}
+      JIRA_PROJECT_KEY: ${JIRA_PROJECT_KEY:-ART}
+      JIRA_ISSUE_TYPE: ${JIRA_ISSUE_TYPE:-Task}
     depends_on:
       configserver:
         condition: service_healthy
